@@ -552,7 +552,7 @@ func _process(dt):
 			if e.k=="impact" and e.r>.55 and game.s.party.get(my_id(),{}).get("hero",-1)==int(e.msg):
 				arena.shake=maxf(arena.shake,.148*e.r)
 			if not played.has(e.k):
-				play(e.k)
+				play("slash" if e.k=="slash_shot" else e.k)
 				played[e.k]=true
 			seen=e.id
 	if testing and not args.has("fixture") and not has_meta("stopping"): diagnostics()

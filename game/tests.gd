@@ -109,19 +109,23 @@ func samurai_setup():
 	s.traps=[]
 	s.waves=1
 	sim.spawn(p.p+Vector2(2.,0.),0)
-	var m=s.foes.values()[0]
-	m.p=sim.slide(p.p+Vector2(2.,0.))
-	m.hp=100000.
-	m.maxhp=100000.
-	m.stun=100000.
-	m.cd=100000.
-	return [sim,p,m]
+	sim.spawn(p.p+Vector2(6.5,0.),0)
+	var ids=s.foes.keys()
+	var m=s.foes[ids[0]]
+	var far=s.foes[ids[1]]
+	for target in [m,far]:
+		target.hp=100000.
+		target.maxhp=100000.
+		target.stun=100000.
+		target.cd=100000.
+	return [sim,p,m,far]
 
 func test_samurai_combo():
 	var setup=samurai_setup()
 	var sim=setup[0]
 	var p=setup[1]
 	var m=setup[2]
+	var far=setup[3]
 	check(p.hero==1 and p.chain==0,"Samurai starts clean")
 	var chain_order=[]
 	var last_chain=p.chain
@@ -132,9 +136,12 @@ func test_samurai_combo():
 	var next_chain=-1
 	var locked=true
 	var hp_flurry=0.
+	var far_hits=0
+	var far_damage=0.
 	for i in 300:
 		var was_flurry=p.flurry>0
 		var before_hp=m.hp
+		var before_far=far.hp
 		var before_pos=p.p
 		var look=p.p+Vector2.RIGHT*3.
 		sim.inputs[1]={move=Vector2.RIGHT if was_flurry else Vector2.ZERO,aim=look,mask=1}
@@ -143,6 +150,9 @@ func test_samurai_combo():
 		if m.hp<before_hp and (p.flurry>0 or p.chain==3):
 			flurry_hits+=1
 			hp_flurry+=before_hp-m.hp
+		if far.hp<before_far:
+			far_hits+=1
+			far_damage+=before_far-far.hp
 		if p.chain!=last_chain:
 			chain_order.append(p.chain)
 			last_chain=p.chain
@@ -155,7 +165,8 @@ func test_samurai_combo():
 			next_chain=i
 			break
 	check(flurry_started,"Samurai flurry starts")
-	check(flurry_hits==5 and hp_flurry>0.,"Flurry lands five cuts")
+	check(flurry_hits==5 and hp_flurry>0.,"Flurry fires five cutting waves")
+	check(far_hits==5 and is_equal_approx(far_damage,5*Run.FLURRY_DAMAGE),"Cutting waves pierce far targets")
 	check(locked,"Samurai stays planted through flurry")
 	check(flurry_end>=0 and cd_at_end>=.99,"One second rest after flurry")
 	check(next_chain-flurry_end>=52 and next_chain-flurry_end<=76,"Holding LMB restarts after rest")
@@ -166,12 +177,11 @@ func test_samurai_combo():
 	var hp0=m.hp
 	sim.inputs[1]={move=Vector2.ZERO,aim=p.p+Vector2.RIGHT*3.,mask=1}
 	sim.tick(1./60.)
-	check(p.chain==1 and m.hp<hp0,"Opening right cut")
-	var hp1=m.hp
+	check(p.chain==1,"Opening cut starts")
 	sim.inputs[1]={move=Vector2.ZERO,aim=p.p+Vector2.RIGHT*3.,mask=0}
 	for i in 40: sim.tick(1./60.)
 	check(p.chain==0 and p.flurry==0.,"Released combo resets")
-	check(is_equal_approx(m.hp,hp1),"Only the opening cut lands")
+	check(m.hp<hp0 and is_equal_approx(hp0-m.hp,Run.SAMURAI_SLASH_DAMAGE),"Only the opening cut lands")
 
 func traverse():
 	check(preload("res://forge/pilot.gd").new().play(4,451),"Four players through a whole location")

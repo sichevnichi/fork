@@ -47,6 +47,11 @@ func tick(s,dt,tips):
 		var d=b.v.normalized()
 		var p=arena.xyz(b.p,1.14 if mag else .78)
 		var angle=-(camera.unproject_position(arena.xyz(b.p+d,p.y-arena.xyz(b.p).y))-camera.unproject_position(p)).angle()
+		if b.get("kind","")=="slash_wave":
+			var wave_hue=Vector3(4.,.68,.22)
+			mark(b.id,3,wave_hue,p,1.9,1.25,angle+PI,1.,0.,false)
+			mark(b.id,2,HOT,p,1.05,.7,angle,.85,0.,false)
+			continue
 		var hue=AETHER if mag else Vector3(3.9,.26,.23) if b.enemy else Vector3(3.9,1.46,.41)
 		mark(b.id,5,hue,p-Vector3(d.x,0.,d.y)*.56,1.83,.56 if mag or b.enemy else .23,angle,1.)
 		mark(b.id,4,hue,p,.68 if b.enemy else .41,.63,angle,.98)
