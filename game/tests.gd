@@ -90,9 +90,88 @@ func _init():
 	traverse()
 	annex()
 	test_entry()
+	test_samurai_combo()
 	print("Assertions: ",checks," failures: ",failures)
 	quit(failures)
 
+
+func samurai_setup():
+	var sim=Run.new()
+	sim.rng.seed=17
+	sim.join(1)
+	sim.command(1,"select",1)
+	sim.start_run()
+	var s=sim.s
+	var p=s.party[1]
+	p.crit=-1.0
+	s.foes.clear()
+	s.reserve.clear()
+	s.traps=[]
+	s.waves=1
+	sim.spawn(p.p+Vector2(2.,0.),0)
+	var m=s.foes.values()[0]
+	m.p=sim.slide(p.p+Vector2(2.,0.))
+	m.hp=100000.
+	m.maxhp=100000.
+	m.stun=100000.
+	m.cd=100000.
+	return [sim,p,m]
+
+func test_samurai_combo():
+	var setup=samurai_setup()
+	var sim=setup[0]
+	var p=setup[1]
+	var m=setup[2]
+	check(p.hero==1 and p.chain==0,"Samurai starts clean")
+	var chain_order=[]
+	var last_chain=p.chain
+	var flurry_hits=0
+	var flurry_started=false
+	var flurry_end=-1
+	var cd_at_end=0.
+	var next_chain=-1
+	var locked=true
+	var hp_flurry=0.
+	for i in 300:
+		var was_flurry=p.flurry>0
+		var before_hp=m.hp
+		var before_pos=p.p
+		var look=p.p+Vector2.RIGHT*3.
+		sim.inputs[1]={move=Vector2.RIGHT if was_flurry else Vector2.ZERO,aim=look,mask=1}
+		sim.tick(1./60.)
+		if was_flurry and p.p.distance_to(before_pos)>.0001: locked=false
+		if m.hp<before_hp and (p.flurry>0 or p.chain==3):
+			flurry_hits+=1
+			hp_flurry+=before_hp-m.hp
+		if p.chain!=last_chain:
+			chain_order.append(p.chain)
+			last_chain=p.chain
+		if p.chain==3 and not flurry_started:
+			flurry_started=true
+		if flurry_started and flurry_end<0 and p.chain==0 and p.flurry==0.:
+			flurry_end=i
+			cd_at_end=p.cd[0]
+		if flurry_end>=0 and i>flurry_end and p.chain==1:
+			next_chain=i
+			break
+	check(flurry_started,"Samurai flurry starts")
+	check(flurry_hits==5 and hp_flurry>0.,"Flurry lands five cuts")
+	check(locked,"Samurai stays planted through flurry")
+	check(flurry_end>=0 and cd_at_end>=.99,"One second rest after flurry")
+	check(next_chain-flurry_end>=52 and next_chain-flurry_end<=76,"Holding LMB restarts after rest")
+	check(chain_order.size()>=5 and chain_order[0]==1 and chain_order[1]==2 and chain_order[2]==3 and chain_order[3]==0 and chain_order[4]==1,"Cuts go right, left, flurry, rest, restart")
+	# Releasing LMB after the opening cut cancels the chain.
+	setup=samurai_setup()
+	sim=setup[0]; p=setup[1]; m=setup[2]
+	var hp0=m.hp
+	sim.inputs[1]={move=Vector2.ZERO,aim=p.p+Vector2.RIGHT*3.,mask=1}
+	sim.tick(1./60.)
+	check(p.chain==1 and m.hp<hp0,"Opening right cut")
+	var hp1=m.hp
+	sim.inputs[1]={move=Vector2.ZERO,aim=p.p+Vector2.RIGHT*3.,mask=0}
+	for i in 40: sim.tick(1./60.)
+	check(p.chain==0 and p.flurry==0.,"Released combo resets")
+	check(is_equal_approx(m.hp,hp1),"Only the opening cut lands")
 
 func traverse():
 	check(preload("res://forge/pilot.gd").new().play(4,451),"Four players through a whole location")

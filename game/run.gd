@@ -9,6 +9,9 @@ const SKILL = [
 	["Выстрел","Сквозной болт","Перекат","Взрывная ловушка","Шквал болтов"],
 	["Сфера","Луч энергии","Телепорт","Воронка","Грозовая туча"]]
 const CD = [[0.56,2.4,2.5,6.0,23.0],[0.25,2.1,1.35,4.0,17.0],[0.42,2.6,1.7,5.0,17.0],[0.48,3.0,2.2,6.0,21.0]]
+# Samurai LMB chain: right cut, left cut, then five rapid cuts and a one second rest.
+const FLURRY_TIME=0.60
+const FLURRY_HITS=[0.05,0.15,0.25,0.35,0.45]
 const COLORS = ["ffe3a2","ff5842","ffc24c","ca88ff"]
 const WORLDS = ["Кузни погибели","Склепы инея","Багровая бездна"]
 const TITLES = ["Привратник","Звонарь","Глашатай чумы","Костолом","Пепельный жрец","Пожиратель","Слепой палач","Пастырь","Чёрный герцог","Владыка печати"]
@@ -91,7 +94,7 @@ func player(h):
 	return {hero=h,p=Vector2.ZERO,dir=Vector2.UP,hp=hp,maxhp=hp,cd=[0.0,0.0,0.0,0.0,0.0],
 		speed=[4.5,6.0,5.65,5.0][h],forge=-1,power=1.0,rate=1.0,guard=0.88 if h==0 else 1.0,crit=0.06,
 		mult=1.8,haste=1.0,skill=1.0,leech=0,items={},gold=0,xp=0,lv=1,need=48,
-		picks=[],pending=0,store=false,bought=[],blessed=false,combo=0,charge=0.0,inv=0.0,
+		picks=[],pending=0,store=false,bought=[],blessed=false,combo=0,chain=0,chain_t=0.0,flurry=0.0,flurry_hit=0,charge=0.0,inv=0.0,
 		revenant=true,hits=0,reprisal=false,origin=Vector2.ZERO,focus=Vector2.ZERO,stamp=0,windup=0.0,queued=-1,buffer=0.0,recover=0.0,locked=Vector2.UP,force=0.0,runup=0.0,rolled=0.0,combo_t=0.0,rammed=[],stop=0.0,stagger=0.0,motion=Vector2.ZERO,rage=0.0,parry=0.0,dash=0.0,velocity=Vector2.ZERO,walk=false,anim=0.0,act=0,flash=0.0}
 
 func start_run():
@@ -287,6 +290,10 @@ func enter(n,side):
 		p.p=Vector2(offset,3.7) if side<0 else slide(-gate_pos(side)+DIR[side]*1.42+DIR[side].orthogonal()*offset*.68)
 		p.store=false
 		p.revenant=not n in s.done
+		p.chain=0
+		p.chain_t=0.0
+		p.flurry=0.0
+		p.flurry_hit=0
 		p.charge=0.0
 		p.stop=0.0
 		p.recover=0.0
@@ -567,6 +574,10 @@ func hurt(p,amount,attacker):
 		p.windup=0.
 		p.charge=0.
 		p.stop=0.
+		p.chain=0
+		p.chain_t=0.0
+		p.flurry=0.0
+		p.flurry_hit=0
 		p.motion=Vector2.ZERO
 		notice(HERO[p.hero]+" пал  •  Воскрешение в лавке")
 
@@ -683,6 +694,7 @@ func zone(id,k,pos,r,t):
 	s.zones.append({id=uid,k=k,owner=id,p=pos,r=r,life=t,duration=t,tick=0.0})
 
 func cast(id,p,a,aim,move):
+	if p.flurry>0: return
 	var h=p.hero
 	var c=COLORS[h]
 	var dir=p.dir
@@ -709,15 +721,32 @@ func cast(id,p,a,aim,move):
 		p.recover=p.windup+(.19 if a==0 else .31)
 		return
 	if a==2: p.origin=pos
+	if h==1 and a!=0:
+		p.chain=0
+		p.chain_t=0.0
 	Relics.cast(self,id,p,a,dir)
 	match a:
 		0:
 			match h:
 				1:
-					p.combo=(p.combo+1)%3
-					var r=3.0 if h==0 else 2.45
-					fx("slash",pos,c,r,0.19,dir)
-					area(p,pos,r,27 if p.combo==0 else 17,.11,.18,.21)
+					if p.chain==0:
+						p.chain=1
+						p.chain_t=0.0
+						fx("slash",pos,c,2.55,.21,dir)
+						area(p,pos,2.55,26.,.11,.18,.12)
+					elif p.chain==1:
+						p.chain=2
+						p.chain_t=0.0
+						fx("slash",pos,c,2.55,.21,dir,"2")
+						area(p,pos,2.55,26.,.11,.18,.12)
+					else:
+						p.chain=3
+						p.chain_t=0.0
+						p.flurry=FLURRY_TIME
+						p.flurry_hit=0
+						p.cd[0]=FLURRY_TIME+1.0
+						fx("ring",pos,c,2.15,.36)
+						fx("burst",pos,c,1.15,.3)
 				2:
 					fx("shot",pos,c,0.12,0.12)
 					shoot(id,pos,dir,21,33*(1.65 if p.rolled>0 else 1.0),c)
@@ -766,6 +795,30 @@ func cast(id,p,a,aim,move):
 					fx("ring",pos,c,2.4)
 				1: zone(id,"cuts",pos,4.4,1.1)
 				2: zone(id,"rain",limit(aim),4.4,4.2)
+
+
+func flurry_strike(id,p,i):
+	var c=COLORS[1]
+	var dir=p.dir
+	var side=-1 if i%2==0 else 1
+	var r=2.9 if i==4 else 2.7
+	var amount=16. if i==4 else 12.
+	fx("slash",p.p,c,r,.17,dir.rotated(side*.14),"2" if i%2==1 else "")
+	area(p,p.p,r,amount,.11,.18,.5 if i==4 else 0.0)
+
+
+func advance_flurry(id,p,dt):
+	p.flurry-=dt
+	var elapsed=FLURRY_TIME-maxf(0.,p.flurry)
+	while p.flurry_hit<FLURRY_HITS.size() and elapsed>=FLURRY_HITS[p.flurry_hit]:
+		flurry_strike(id,p,p.flurry_hit)
+		p.flurry_hit+=1
+	if p.flurry<=0:
+		p.flurry=0.0
+		p.chain=0
+		p.chain_t=0.0
+		p.flurry_hit=0
+		p.cd[0]=1.0
 
 
 func invoke(id,p):
@@ -863,6 +916,21 @@ func step_player(id,p,dt):
 		p[key]=maxf(0,p[key]-dt)
 	for a in 5: p.cd[a]=maxf(0,p.cd[a]-dt)
 	if p.stagger>0: return
+	if p.flurry>0:
+		p.queued=-1
+		p.walk=false
+		p.motion=Vector2.ZERO
+		p.charge=0.0
+		advance_flurry(id,p,dt)
+		return
+	if p.hero==1 and p.chain in [1,2]:
+		if (mask&1)!=0:
+			p.chain_t=0.0
+		else:
+			p.chain_t+=dt
+			if p.chain_t>0.45:
+				p.chain=0
+				p.chain_t=0.0
 	if p.windup>0:
 		p.windup-=dt
 		if p.windup<.00001:

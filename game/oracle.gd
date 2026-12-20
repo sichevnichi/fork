@@ -71,9 +71,14 @@ func step(p,dt):
 		stamp=p.stamp
 		action=ACT[p.act]
 		if p.act==0:
-			if alternate: action="Lash"
-			alternate=not alternate
-		pace=clampf(p.rate,1.,1.85) if p.act==0 else 1.
+			if p.hero==1:
+				if p.chain>=3 or p.get("flurry",0.)>0: action="Flurry"
+				elif p.chain==2: action="Slash_L"
+				else: action="Slash_R"
+			else:
+				if alternate: action="Lash"
+				alternate=not alternate
+		pace=1.0 if action=="Flurry" else (clampf(p.rate,1.,1.85) if p.act==0 else 1.)
 		remain=clips.get_animation(action).length/pace
 	var next="Idle"
 	if p.hp<=0: next="Death"
