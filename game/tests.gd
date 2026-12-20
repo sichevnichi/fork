@@ -109,7 +109,7 @@ func samurai_setup():
 	s.traps=[]
 	s.waves=1
 	sim.spawn(p.p+Vector2(2.,0.),0)
-	sim.spawn(p.p+Vector2(6.5,0.),0)
+	sim.spawn(p.p+Vector2(4.2,0.),0)
 	var ids=s.foes.keys()
 	var m=s.foes[ids[0]]
 	var far=s.foes[ids[1]]
