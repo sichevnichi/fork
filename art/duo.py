@@ -95,34 +95,44 @@ for hero in ("Ronin","Ranger"):
             yaw+=sign*(.88*wind-2.0*follow)
             shaft-=.86*wind+.30*drive
         elif name=='Flurry':
-            # Five forward thrusts (frames 3/9/15/21/27 at 60 fps) that fling cutting waves.
+            # Five quick straight thrusts (frames 3/9/15/21/27 at 60 fps): coil, then stab.
             for i in range(5):
                 s=3+i*6
-                heavy=1.28 if i==4 else 1.
-                wind=pulse(f,0.,1.4,1.9,3.2) if i==0 else pulse(f,s-4.1,s-2.1,s-1.0,s+0.9)
-                drive=pulse(f,s-1.0,s+1.0,s+2.2,s+5.2)
-                follow=pulse(f,s+1.4,s+3.1,s+4.1,s+6.0)
-                lean+=(.34*wind+.58*drive)*heavy
-                depth-=(.05*wind+.10*drive)*heavy
-                slide+=(.12*drive-.06*wind)*heavy
-                stride+=(.30*drive+.08*wind)
-                arm-=(.62*wind+.96*drive)*heavy
-                fore-=(.55*wind-.22*drive)*heavy
-                other+=(.88*drive-.58*wind)*heavy
-                cast+=(.26*wind+.34*drive)*heavy
-                reach+=(.58*drive)*heavy
-                yaw-=(.95*wind+1.35*follow)*heavy
-                shaft-=(.55*wind+.30*drive)*heavy
-                turn+=(.26*wind-.42*drive)*heavy
-                hips+=(.14*drive-.10*wind)*heavy
-                bank+=(.10*wind-.16*drive)*heavy
-                sail+=(.34*follow+.12*drive)*heavy
-                curl-=.35*drive
-            brace=pulse(f,26.,29.,32.,36.)
-            stride+=.26*brace
-            depth-=.10*brace
-            lean+=.12*brace
-            sail+=.38*pulse(f,27.,30.,33.,36.)
+                heavy=1.12 if i==4 else 1.
+                if i==0:
+                    coil=pulse(f,0.,1.0,1.6,2.6)
+                    thrust=pulse(f,1.8,2.8,3.6,6.2)
+                else:
+                    coil=pulse(f,s-3.2,s-1.8,s-1.0,s+.2)
+                    thrust=pulse(f,s-1.0,s,s+.8,s+3.4)
+                # Recoil: sword arm folds back, knees give a little.
+                arm+=.18*coil*heavy
+                cast+=.50*coil
+                shaft+=1.19*coil
+                fore-=1.16*coil
+                lean-=.25*coil
+                turn+=.38*coil
+                other+=.42*coil
+                yaw+=.08*coil
+                hips-=.08*coil
+                depth-=.013*coil
+                stride-=.03*coil
+                side+=.02*coil
+                bend+=.045*coil
+                slide-=.04*coil
+                # Stab: arm locked forward with the blade at chest height, torso drives in.
+                arm-=1.22*thrust*heavy
+                cast+=.40*thrust
+                shaft+=.69*thrust
+                fore+=.24*thrust
+                lean+=.405*thrust*heavy
+                turn+=.58*thrust*heavy
+                other+=.37*thrust
+                yaw+=.08*thrust
+                hips-=.04*thrust
+                stride+=.11*thrust
+                slide+=.18*thrust*heavy
+                sail+=.20*thrust
         elif name in ('Dart','Lash','Focus','Well','Tempest'):
             sign=-1 if name=='Lash' else 1
             wind=pulse(u,0,.12,.19,.38)
