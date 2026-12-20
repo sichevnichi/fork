@@ -25,7 +25,7 @@ for hero in ("Ronin","Ranger"):
     def pulse(t,a,b,c,d):
         return ramp(t,a,b)*(1.-ramp(t,c,d))
     clips={'Idle':138,'Step':29,'Reverse':29,'Left':29,'Right':29,'Dart':23 if fox else 15,'Lash':23 if fox else 15,'Focus':39,'Blink':16,'Well':29,'Tempest':63,'Hurt':17,'Dazed':36,'Death':58}
-    if not fox: clips.update({'Slash_R':15,'Slash_L':15,'Flurry':36})
+    if not fox: clips.update({'Slash_R':20,'Slash_L':20,'Flurry':36})
     def pose(name,f,frames):
         u=f/frames
         t=tau*u
@@ -73,56 +73,56 @@ for hero in ("Ronin","Ranger"):
             sail=.55
             tail=.46*sin(t-.9)
         elif name in ('Slash_R','Slash_L'):
-            # Heavy opening cuts: Slash_R sweeps right-to-left, Slash_L answers back.
-            sign=-1 if name=='Slash_R' else 1
-            wind=pulse(u,0.,.16,.23,.46)
-            drive=pulse(u,.18,.36,.46,.92)
-            follow=pulse(u,.30,.58,.66,1.)
-            stride+=.36*drive
-            depth-=.14*drive+.055*wind
-            shift+=sign*(.12*wind-.13*drive)
-            slide+=.16*drive-.072*wind
-            sail+=.52*follow+.08*wind
-            turn+=sign*(-1.02*wind+1.86*drive+.28*follow)
-            hips+=sign*(.39*drive-.30*wind)
-            lean+=.35*drive-.19*wind+.08*follow
-            bank+=sign*(.24*wind-.34*follow)
-            arm-=1.04*wind+.72*drive
-            fore-=.66*wind-.14*drive
-            other+=.93*drive-.58*wind
-            cast=.69*wind-.30*drive
-            reach=.63*drive
-            yaw+=sign*(.68*wind-1.76*follow)
-            shaft-=.72*wind+.26*drive
+            # Heavy opening cuts: a full coil and a wide 180-degree horizontal sweep.
+            sign=1 if name=='Slash_R' else -1
+            wind=pulse(f,0.,4.5,6.5,10.5)
+            drive=pulse(f,6.,10.,12.5,20.5)
+            follow=pulse(f,9.5,14.5,17.,20.5)
+            stride+=.38*drive+.10*wind
+            depth-=.16*drive+.075*wind
+            shift+=sign*(.15*wind-.16*drive)
+            slide+=.22*drive-.10*wind
+            sail+=.80*follow+.18*wind
+            turn+=sign*(-1.25*wind+2.15*drive+.36*follow)
+            hips+=sign*(.50*drive-.40*wind)
+            lean+=.42*drive-.22*wind+.14*follow
+            bank+=sign*(.30*wind-.38*follow)
+            arm-=1.25*wind+.86*drive
+            fore-=.78*wind-.18*drive
+            other+=1.12*drive-.72*wind
+            cast=.80*wind-.36*drive
+            reach=.70*drive
+            yaw+=sign*(.88*wind-2.0*follow)
+            shaft-=.86*wind+.30*drive
         elif name=='Flurry':
-            # Five alternating cuts (frames 3/9/15/21/27 at 60 fps), planted finish.
+            # Five forward thrusts (frames 3/9/15/21/27 at 60 fps) that fling cutting waves.
             for i in range(5):
                 s=3+i*6
-                sgn=-1 if i%2==0 else 1
-                wind=pulse(f,0.,1.15,1.5,3.0) if i==0 else pulse(f,s-4.4,s-2.0,s-.7,s+1.1)
-                drive=pulse(f,s-.8,s+.9,s+2.2,s+5.0)
-                follow=pulse(f,s+1.4,s+3.0,s+4.0,s+6.0)
-                turn+=sgn*(-1.02*wind+1.88*drive+.26*follow)
-                hips+=sgn*(.40*drive-.30*wind)
-                bank+=sgn*(.24*wind-.34*follow)
-                lean+=.23*drive-.12*wind
-                arm-=1.06*wind+.70*drive
-                fore-=.62*wind-.12*drive
-                other+=.90*drive-.55*wind
-                cast+=.62*wind-.26*drive
-                reach+=.56*drive
-                yaw+=sgn*(.66*wind-1.66*follow)
-                shaft-=.70*wind+.24*drive
-                stride+=.22*drive
-                depth-=.075*drive
-                shift+=sgn*(.065*wind-.07*drive)
-                slide+=.06*drive-.03*wind
-                sail+=.28*follow
-            brace=pulse(f,25.,28.,31.,36.)
-            stride+=.24*brace
-            depth-=.09*brace
-            lean+=.10*brace
-            sail+=.35*pulse(f,26.,29.,32.,37.)
+                heavy=1.28 if i==4 else 1.
+                wind=pulse(f,0.,1.4,1.9,3.2) if i==0 else pulse(f,s-4.1,s-2.1,s-1.0,s+0.9)
+                drive=pulse(f,s-1.0,s+1.0,s+2.2,s+5.2)
+                follow=pulse(f,s+1.4,s+3.1,s+4.1,s+6.0)
+                lean+=(.34*wind+.58*drive)*heavy
+                depth-=(.05*wind+.10*drive)*heavy
+                slide+=(.12*drive-.06*wind)*heavy
+                stride+=(.30*drive+.08*wind)
+                arm-=(.62*wind+.96*drive)*heavy
+                fore-=(.55*wind-.22*drive)*heavy
+                other+=(.88*drive-.58*wind)*heavy
+                cast+=(.26*wind+.34*drive)*heavy
+                reach+=(.58*drive)*heavy
+                yaw-=(.95*wind+1.35*follow)*heavy
+                shaft-=(.55*wind+.30*drive)*heavy
+                turn+=(.26*wind-.42*drive)*heavy
+                hips+=(.14*drive-.10*wind)*heavy
+                bank+=(.10*wind-.16*drive)*heavy
+                sail+=(.34*follow+.12*drive)*heavy
+                curl-=.35*drive
+            brace=pulse(f,26.,29.,32.,36.)
+            stride+=.26*brace
+            depth-=.10*brace
+            lean+=.12*brace
+            sail+=.38*pulse(f,27.,30.,33.,36.)
         elif name in ('Dart','Lash','Focus','Well','Tempest'):
             sign=-1 if name=='Lash' else 1
             wind=pulse(u,0,.12,.19,.38)

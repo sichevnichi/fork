@@ -188,6 +188,18 @@ def knight():
     blade("Grip_L",(-.487,.197,1.035))
 
 
+def mirror_x():
+    """Mirror the current character across the body midline (right hand becomes +body right)."""
+    global vertices,polys,coords,bones
+    vertices=[(-v[0],v[1],v[2]) for v in vertices]
+    bones={k:(p,(-pt[0],pt[1],pt[2])) for k,(p,pt) in bones.items()}
+    flipped=[]; start=0
+    for j,poly in enumerate(polys):
+        n=len(poly); seg=coords[start:start+n]; start+=n
+        polys[j]=poly[::-1]; flipped.extend(seg[::-1])
+    coords=flipped
+
+
 def export(name,fn):
     reset(); fn()
     data=bpy.data.meshes.new(name)

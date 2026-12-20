@@ -56,6 +56,7 @@ def ronin():
     shaft(P,black,(.245,.02,1.182),(.491,-.78,.44),.048,.035)
     shaft(P,bronze,(.491,-.78,.44),(.498,-.8,.418),.038,.036)
     blade("Grip_R",(.48,.278,1.065),True)
+    mirror_x()
 def snout(mat,levels,n=8):
     shell(H,mat,[[(x+sin(tau*i/n)*w,y,z+cos(tau*i/n)*h) for i in range(n)] for x,y,z,w,h in levels])
 def fox():
